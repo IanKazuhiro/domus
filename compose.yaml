@@ -1,0 +1,48 @@
+# Aplicação completa, como roda no servidor. Precisa de um arquivo .env (veja .env.example).
+name: domus
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: domus
+      POSTGRES_USER: domus
+      POSTGRES_PASSWORD: ${BANCO_SENHA:?defina BANCO_SENHA no arquivo .env}
+    volumes:
+      - dados-banco:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U domus -d domus"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      BANCO_URL: jdbc:postgresql://db:5432/domus
+      BANCO_USUARIO: domus
+      BANCO_SENHA: ${BANCO_SENHA}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      DOMINIO: ${DOMINIO:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - dados-caddy:/data
+      - config-caddy:/config
+    depends_on:
+      - api
+
+volumes:
+  dados-banco:
+  dados-caddy:
+  config-caddy:
