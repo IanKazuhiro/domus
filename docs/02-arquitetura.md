@@ -7,7 +7,7 @@ Complementa a [visão do produto](01-visao.md).
 | Camada | Tecnologia |
 |---|---|
 | Back-end | Java 25, Spring Boot 4.2 (Web MVC, Data JPA, Security, Validation) |
-| Banco | PostgreSQL, com migrações em Flyway |
+| Banco | PostgreSQL no Supabase, com migrações em Flyway |
 | Autenticação | E-mail e senha, com JWT |
 | Front-end | React 19, React Router e Vite, pensado primeiro para o celular |
 | Testes | JUnit e Testcontainers (PostgreSQL real; exige Docker) |
@@ -22,13 +22,12 @@ mesmo repositório, em `backend/` e `frontend/`.
   ligada. Confirmar o preço de contratação e o de renovação antes de assinar.
 - **Domínio:** `.com.br` no Registro.br, com registro DNS apontando para a VPS.
 
-A VPS roda três contêineres com Docker Compose:
+A VPS roda dois contêineres com Docker Compose:
 
 | Contêiner | Função |
 |---|---|
 | `caddy` | HTTPS automático, entrega o React e repassa `/api` para a API |
 | `api` | Aplicação Spring Boot |
-| `db` | PostgreSQL, sem porta exposta para a internet |
 
 Como o front e a API usam o mesmo domínio, não é preciso configurar CORS.
 
@@ -36,11 +35,27 @@ Como o front e a API usam o mesmo domínio, não é preciso configurar CORS.
 portas 22, 80 e 443, atualizações automáticas de segurança e segredos em um
 arquivo `.env` fora do Git.
 
-**Backup:** `pg_dump` diário, criptografado e copiado para fora da VPS, mantendo
-os últimos 30 dias. A restauração deve ser testada antes do primeiro uso real.
+**Backup:** o plano gratuito do Supabase não faz backup automático. A VPS roda um
+`pg_dump` diário do esquema `domus`, criptografado e copiado para fora dela,
+mantendo os últimos 30 dias. A restauração deve ser testada antes do primeiro uso
+real.
 
 **Publicação:** no início, manual, com `git pull` e
 `docker compose up -d --build`. A automação com GitHub Actions fica para depois.
+
+### Banco de dados (Supabase)
+
+- **Projetos:** `domus-dev` para desenvolvimento e `domus` para produção, este
+  criado na etapa 3. Ambos em São Paulo. O plano gratuito permite 2 projetos
+  ativos.
+- **Conexão:** Session pooler, porta 5432, com `sslmode=require`. A conexão direta
+  usa IPv6 no plano gratuito.
+- **Esquema:** as tabelas ficam em `domus`, fora do `public`, que o Supabase expõe
+  por API. Só o back-end acessa o banco.
+- **Configuração:** `DOMUS_BANCO_URL`, `DOMUS_BANCO_USUARIO` e
+  `DOMUS_BANCO_SENHA`, no `.env`.
+- **Limites do plano gratuito:** 500 MB por projeto, e o projeto é pausado após 1
+  semana sem uso. Antes do uso real, reavaliar o plano.
 
 ## 3. Modelo de dados
 
@@ -115,7 +130,7 @@ fuso por condomínio fica para quando houver necessidade.
 
 | Etapa | Conteúdo |
 |---|---|
-| 0 | Repositório, esqueleto do back e do front, Docker Compose local |
+| 0 | Repositório, esqueleto do back e do front, Docker Compose e banco de desenvolvimento |
 | 1 | Acesso: US11, US12, US10, US08, US13 |
 | 2 | Avisos: US05 |
 | 3 | Publicação: VPS, domínio, HTTPS e backup |

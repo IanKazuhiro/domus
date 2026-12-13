@@ -1,32 +1,15 @@
-# Aplicação completa, como roda no servidor. Precisa de um arquivo .env (veja .env.example).
+# Aplicação completa, como roda no servidor. O banco fica no Supabase.
+# Precisa de um arquivo .env (veja .env.example).
 name: domus
 
 services:
-  db:
-    image: postgres:18-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: domus
-      POSTGRES_USER: domus
-      POSTGRES_PASSWORD: ${BANCO_SENHA:?defina BANCO_SENHA no arquivo .env}
-    volumes:
-      - dados-banco:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U domus -d domus"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
   api:
     build: ./backend
     restart: unless-stopped
     environment:
-      BANCO_URL: jdbc:postgresql://db:5432/domus
-      BANCO_USUARIO: domus
-      BANCO_SENHA: ${BANCO_SENHA}
-    depends_on:
-      db:
-        condition: service_healthy
+      DOMUS_BANCO_URL: ${DOMUS_BANCO_URL:?defina DOMUS_BANCO_URL no arquivo .env}
+      DOMUS_BANCO_USUARIO: ${DOMUS_BANCO_USUARIO:?defina DOMUS_BANCO_USUARIO no arquivo .env}
+      DOMUS_BANCO_SENHA: ${DOMUS_BANCO_SENHA:?defina DOMUS_BANCO_SENHA no arquivo .env}
 
   caddy:
     build: ./frontend
@@ -43,6 +26,5 @@ services:
       - api
 
 volumes:
-  dados-banco:
   dados-caddy:
   config-caddy:
